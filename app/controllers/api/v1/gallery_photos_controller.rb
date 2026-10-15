@@ -10,15 +10,11 @@ module Api
         scope = GalleryPhoto
           .order(created_at: :desc)
           .includes(:user, gallery_photo_person_tags: :person, image_attachment: :blob)
+        scope = apply_taken_year_filter(scope)
         pagy, photos = pagy(scope, page: gallery_page_param, limit: gallery_per_page_param)
         render json: {
           gallery_photos: photos.map { |p| Api::V1::GalleryPhotoSerializer.new(p, request: request).as_json },
-          meta: {
-            page: pagy.page,
-            per_page: pagy.limit,
-            total_count: pagy.count,
-            total_pages: pagy.pages
-          }
+          meta: gallery_photos_index_meta(pagy)
         }
       end
 
@@ -103,6 +99,42 @@ module Api
         return Pagy::DEFAULT[:limit] unless raw.positive?
 
         [[raw, Pagy::DEFAULT[:max_limit]].min, 1].max
+      end
+
+      def gallery_photos_index_meta(pagy)
+        {
+          page: pagy.page,
+          per_page: pagy.limit,
+          total_count: pagy.count,
+          total_pages: pagy.pages,
+          taken_years: gallery_distinct_taken_years,
+          has_photos_without_taken_year: gallery_has_photos_without_taken_year?
+        }
+      end
+
+      def gallery_distinct_taken_years
+        GalleryPhoto.where.not(taken_year: nil).distinct.order(taken_year: :desc).pluck(:taken_year)
+      end
+
+      def gallery_has_photos_without_taken_year?
+        GalleryPhoto.where(taken_year: nil).exists?
+      end
+
+      def apply_taken_year_filter(scope)
+        raw = params[:taken_year]
+        return scope if raw.nil?
+
+        token = raw.to_s.strip
+        return scope if token.blank?
+
+        if token.casecmp('none').zero?
+          return scope.where(taken_year: nil)
+        end
+
+        year = Integer(token, 10) rescue nil
+        return scope unless year&.positive?
+
+        scope.where(taken_year: year)
       end
 
       def permit_gallery_photo_params

@@ -37,8 +37,34 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
         'page' => 1,
         'per_page' => 10,
         'total_count' => 2,
-        'total_pages' => 1
+        'total_pages' => 1,
+        'taken_years' => [],
+        'has_photos_without_taken_year' => true
       )
+    end
+
+    it 'filters by taken_year and exposes distinct years in meta' do
+      y1990 = create(:gallery_photo, user: user, taken_year: 1990)
+      y2005 = create(:gallery_photo, user: user, taken_year: 2005)
+      create(:gallery_photo, user: user, taken_year: nil)
+
+      get api_v1_gallery_photos_path,
+          params: { taken_year: 1990 },
+          headers: { 'Authorization' => "Bearer #{bearer_token}" }
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json['gallery_photos'].map { |h| h['id'] }).to eq([y1990.id])
+      expect(json['meta']['taken_years']).to eq([2005, 1990])
+      expect(json['meta']['has_photos_without_taken_year']).to be(true)
+
+      get api_v1_gallery_photos_path,
+          params: { taken_year: 'none' },
+          headers: { 'Authorization' => "Bearer #{bearer_token}" }
+
+      json = JSON.parse(response.body)
+      expect(json['gallery_photos'].map { |h| h['id'] }).not_to include(y1990.id, y2005.id)
+      expect(json['gallery_photos'].length).to eq(1)
     end
 
     it 'returns a single page when per_page is set' do
