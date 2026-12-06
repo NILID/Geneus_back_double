@@ -75,4 +75,45 @@ RSpec.describe 'Api::V1::People::Facts', type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
     end
   end
+
+  describe 'DELETE /api/v1/people/:person_id/facts/:id' do
+    let(:admin) { create(:user, :admin) }
+    let(:moderator) { create(:user, :moderator) }
+    let!(:fact) { create(:person_fact, person: person, user: moderator, body: 'Удаляемый факт') }
+
+    it 'returns 401 without token' do
+      delete api_v1_person_fact_path(person.id, fact.id)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'deletes the fact for an admin' do
+      expect do
+        delete api_v1_person_fact_path(person.id, fact.id),
+               headers: { 'Authorization' => "Bearer #{bearer_token(admin)}" }
+      end.to change(PersonFact, :count).by(-1)
+
+      expect(response).to have_http_status(:no_content)
+    end
+
+    it 'returns 403 for a moderator' do
+      delete api_v1_person_fact_path(person.id, fact.id),
+             headers: { 'Authorization' => "Bearer #{bearer_token(moderator)}" }
+      expect(response).to have_http_status(:forbidden)
+      expect(fact.reload).to be_present
+    end
+
+    it 'returns 403 for a regular user' do
+      delete api_v1_person_fact_path(person.id, fact.id),
+             headers: { 'Authorization' => "Bearer #{bearer_token(user)}" }
+      expect(response).to have_http_status(:forbidden)
+      expect(fact.reload).to be_present
+    end
+
+    it 'returns 404 for a fact of another person' do
+      other_person = create(:person)
+      delete api_v1_person_fact_path(other_person.id, fact.id),
+             headers: { 'Authorization' => "Bearer #{bearer_token(admin)}" }
+      expect(response).to have_http_status(:not_found)
+    end
+  end
 end

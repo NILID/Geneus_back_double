@@ -33,6 +33,13 @@ module Api
           }, status: :created
         end
 
+        def destroy
+          fact = @person.person_facts.find(params[:id])
+          authorize! :destroy, fact
+          fact.destroy!
+          head :no_content
+        end
+
         private
 
         def set_person

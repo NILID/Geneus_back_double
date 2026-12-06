@@ -41,6 +41,7 @@ class Ability
     return unless user.admin?
 
     can :destroy, Idea
+    can :destroy, PersonFact
     can :read, Audited::Audit
     can :read, User
     can :update_role, User
