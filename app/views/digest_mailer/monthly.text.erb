@@ -31,12 +31,16 @@
 <% unless payload.updated_people.empty? %>
 
 == Изменения персон ==
-<% payload.updated_people.each do |item| %>
+<% shown_updated_people = payload.updated_people.first(AdminDigest::LIST_LIMIT) %>
+<% shown_updated_people.each do |item| %>
 - <%= item.name %> (<%= AdminDigest::Format.datetime(item.occurred_at) %><% if item.actor_email.present? %>, <%= item.actor_email %><% end %>)
 <% item.changes.each do |change| %>
   <%= change.label %>: <%= change.old_value %> → <%= change.new_value %>
 <% end %>
   <%= item.url %>
+<% end %>
+<% if payload.updated_people.size > AdminDigest::LIST_LIMIT %>
+<%= I18n.t('digest_mailer.more_changes', count: payload.updated_people.size - AdminDigest::LIST_LIMIT, locale: :ru) %>
 <% end %>
 <% end %>
 <% unless payload.photos.empty? %>
@@ -62,9 +66,13 @@
 <% unless payload.facts.empty? %>
 
 == Факты ==
-<% payload.facts.each do |item| %>
+<% shown_facts = payload.facts.first(AdminDigest::LIST_LIMIT) %>
+<% shown_facts.each do |item| %>
 - <%= item.person_name %>: <%= item.body %>
   <%= item.url %>
+<% end %>
+<% if payload.facts.size > AdminDigest::LIST_LIMIT %>
+<%= I18n.t('digest_mailer.more_facts', count: payload.facts.size - AdminDigest::LIST_LIMIT, locale: :ru) %>
 <% end %>
 <% end %>
 

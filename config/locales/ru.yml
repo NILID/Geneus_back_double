@@ -8,3 +8,11 @@ ru:
       one: "и ещё %{count} фотография"
       few: "и ещё %{count} фотографии"
       many: "и ещё %{count} фотографий"
+    more_changes:
+      one: "и ещё %{count} изменение"
+      few: "и ещё %{count} изменения"
+      many: "и ещё %{count} изменений"
+    more_facts:
+      one: "и ещё %{count} факт"
+      few: "и ещё %{count} факта"
+      many: "и ещё %{count} фактов"
