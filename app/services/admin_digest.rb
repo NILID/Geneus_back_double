@@ -34,6 +34,7 @@ module AdminDigest
     :days_offset,
     :occurrence_date,
     :age,
+    :death_date_unknown,
     :url,
     :avatar_url,
     keyword_init: true

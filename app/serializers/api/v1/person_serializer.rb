@@ -21,6 +21,7 @@ module Api
           date_of_death: @person.date_of_death&.iso8601,
           birth_date_year_only: @person.birth_date_year_only,
           death_date_year_only: @person.death_date_year_only,
+          death_date_unknown: @person.death_date_unknown,
           location_of_birth: @person.location_of_birth,
           location_of_death: @person.location_of_death,
           birth_latitude: decimal_to_json(@person.birth_latitude),

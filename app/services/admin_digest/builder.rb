@@ -112,6 +112,7 @@ module AdminDigest
           days_offset: row.days_offset,
           occurrence_date: row.occurrence_date,
           age: row.age,
+          death_date_unknown: row.death_date_unknown,
           url: Geneus::AppUrls.person_url(row.person),
           avatar_url: Geneus::BlobPublicPath.absolute_url(row.person.avatar)
         )

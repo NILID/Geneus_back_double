@@ -30,8 +30,10 @@ RSpec.describe 'Api::V1::People', type: :request do
       expect(json['person']['avatar_url']).to be_nil
       expect(json['person']).to have_key('birth_date_year_only')
       expect(json['person']).to have_key('death_date_year_only')
+      expect(json['person']).to have_key('death_date_unknown')
       expect(json['person']['birth_date_year_only']).to be false
       expect(json['person']['death_date_year_only']).to be false
+      expect(json['person']['death_date_unknown']).to be false
     end
 
     it 'resolves by chart_id when not all-digits' do
@@ -168,6 +170,14 @@ RSpec.describe 'Api::V1::People', type: :request do
           date_of_birth: Date.new(1920, 5, 22),
           birth_date_year_only: true
         )
+        create(
+          :person,
+          first_name: 'UnknownDeath',
+          gender: 'female',
+          date_of_birth: Date.new(1900, 5, 22),
+          date_of_death: nil,
+          death_date_unknown: true
+        )
 
         get upcoming_birthdays_api_v1_people_path,
             headers: { 'Authorization' => "Bearer #{bearer_token}" }
@@ -175,17 +185,23 @@ RSpec.describe 'Api::V1::People', type: :request do
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         list = json['birthdays']
-        expect(list.length).to eq(2)
+        expect(list.length).to eq(3)
 
         today_row = list.find { |r| r['first_name'] == 'Today' }
         expect(today_row['days_offset']).to eq(0)
         expect(today_row['age']).to eq(36)
         expect(today_row['deceased']).to be false
+        expect(today_row['death_date_unknown']).to be false
+
+        unknown_row = list.find { |r| r['first_name'] == 'UnknownDeath' }
+        expect(unknown_row['age']).to eq(126)
+        expect(unknown_row['death_date_unknown']).to be true
 
         yesterday_row = list.find { |r| r['first_name'] == 'Yesterday' }
         expect(yesterday_row['days_offset']).to eq(-1)
         expect(yesterday_row['age']).to eq(76)
         expect(yesterday_row['deceased']).to be true
+        expect(yesterday_row['death_date_unknown']).to be false
       end
     end
 
@@ -380,6 +396,38 @@ RSpec.describe 'Api::V1::People', type: :request do
       json = JSON.parse(response.body)
       expect(json['person']['birth_date_year_only']).to be true
       expect(json['person']['death_date_year_only']).to be true
+    end
+
+    it 'clears the death date when it is marked as unknown' do
+      person.update!(
+        date_of_birth: Date.new(1920, 1, 1),
+        date_of_death: Date.new(1995, 1, 1),
+        death_date_year_only: true
+      )
+
+      patch api_v1_person_path(person.id),
+            params: {
+              person: {
+                first_name: person.first_name,
+                last_name: person.last_name,
+                gender: person.gender,
+                date_of_death: '1995-01-01',
+                death_date_year_only: true,
+                death_date_unknown: true
+              }
+            },
+            headers: { 'Authorization' => "Bearer #{bearer_token}" },
+            as: :json
+
+      expect(response).to have_http_status(:ok)
+      person.reload
+      expect(person.date_of_death).to be_nil
+      expect(person.death_date_year_only).to be false
+      expect(person.death_date_unknown).to be true
+
+      json = JSON.parse(response.body)
+      expect(json['person']['death_date_unknown']).to be true
+      expect(json['person']['date_of_death']).to be_nil
     end
 
     it 'updates geographic coordinates via JSON' do

@@ -21,7 +21,7 @@ module AdminDigest
     SKIP_PERSON_FIELDS = %w[
       chart_id created_at updated_at
       birth_latitude birth_longitude death_latitude death_longitude
-      birth_date_year_only death_date_year_only
+      birth_date_year_only death_date_year_only death_date_unknown
     ].freeze
 
     class << self
@@ -49,6 +49,13 @@ module AdminDigest
       def years(n)
         n = n.to_i
         "#{n} #{year_word(n)}"
+      end
+
+      def birthday_age(item)
+        years_text = years(item.age)
+        return "#{years_text} со дня рождения" if item.death_date_unknown
+
+        "исполнится #{years_text}"
       end
 
       def days_after(n)

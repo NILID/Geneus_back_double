@@ -52,6 +52,12 @@ RSpec.describe AdminDigest::Builder do
         date_of_birth: Date.new(1990, 9, 1),
         birth_date_year_only: true
       )
+      living_person(
+        first_name: 'Unknown',
+        last_name: 'Death',
+        date_of_birth: Date.new(1950, 9, 1),
+        death_date_unknown: true
+      )
 
       photo = nil
       fact = nil
@@ -91,9 +97,15 @@ RSpec.describe AdminDigest::Builder do
       expect(birthday_names).not_to include('Far Away')
       expect(birthday_names).not_to include('Dead Relative')
       expect(birthday_names).not_to include('Year Only')
+      expect(birthday_names).to include('Unknown Death')
 
       soon = payload.birthdays.find { |item| item.name == 'Soon Birthday' }
       expect(soon.age).to eq(36)
+      expect(soon.death_date_unknown).to be false
+
+      unknown = payload.birthdays.find { |item| item.name == 'Unknown Death' }
+      expect(unknown.death_date_unknown).to be true
+      expect(AdminDigest::Format.birthday_age(unknown)).to eq('76 лет со дня рождения')
       expect(soon.url).to include('/person/')
       expect(photo).to be_present
       expect(fact).to be_present

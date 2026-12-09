@@ -59,6 +59,25 @@ RSpec.describe Person, type: :model do
     expect(p.death_date_year_only).to be false
   end
 
+  it 'clears date_of_death and death_date_year_only when death date is unknown' do
+    p = build(
+      :person,
+      date_of_death: Date.new(2000, 1, 1),
+      death_date_year_only: true,
+      death_date_unknown: true
+    )
+    expect(p).to be_valid
+    expect(p.date_of_death).to be_nil
+    expect(p.death_date_year_only).to be false
+  end
+
+  it 'exports death_date_unknown in family chart data' do
+    person = create(:person, date_of_birth: Date.new(1900, 1, 1), date_of_death: nil)
+    person.update!(death_date_unknown: true)
+
+    expect(person.family_chart_data['death_date_unknown']).to be true
+  end
+
   describe '#family_chart_node' do
     let!(:father) { create(:person, first_name: 'Father', last_name: 'Doe', gender: 'male') }
     let!(:mother) { create(:person, first_name: 'Mother', last_name: 'Doe', gender: 'female') }

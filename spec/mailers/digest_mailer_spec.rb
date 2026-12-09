@@ -18,6 +18,56 @@ RSpec.describe DigestMailer, type: :mailer do
     expect(mail.text_part.body.decoded).not_to include('== Дни рождения ==')
   end
 
+  it 'renders birthdays with unknown death dates as years since birth' do
+    admin = create(:user, :admin, email: "digest-#{SecureRandom.hex(4)}@example.com")
+    now = Time.current
+    item = AdminDigest::BirthdayItem.new(
+      person: create(
+        :person,
+        first_name: 'Unknown',
+        last_name: 'Death',
+        date_of_birth: Date.new(1926, 1, 1),
+        date_of_death: nil,
+        death_date_unknown: true
+      ),
+      name: 'Unknown Death',
+      days_offset: 0,
+      occurrence_date: Date.new(2026, 1, 1),
+      age: 100,
+      death_date_unknown: true,
+      url: 'https://example.test/people/1',
+      avatar_url: nil
+    )
+    payload = AdminDigest::Payload.new(
+      period: AdminDigest::Period.new(from: now - 1.month, to: now),
+      generated_at: now,
+      frontend_base: 'https://example.test',
+      birthdays: [item],
+      new_people: [],
+      updated_people: [],
+      photos: [],
+      photo_tags: [],
+      facts: [],
+      counts: AdminDigest::Counts.new(
+        birthdays: 1,
+        new_people: 0,
+        updated_people: 0,
+        photos: 0,
+        photo_tags: 0,
+        facts: 0
+      )
+    )
+
+    mail = described_class.monthly(admin, payload)
+    html = mail.html_part.body.decoded
+    text = mail.text_part.body.decoded
+
+    expect(html).to include('100 лет со дня рождения')
+    expect(text).to include('100 лет со дня рождения')
+    expect(html).not_to include('исполнится 100 лет')
+    expect(text).not_to include('исполнится 100 лет')
+  end
+
   it 'limits long digest sections and shows how many were left out' do
     admin = create(:user, :admin, email: "digest-#{SecureRandom.hex(4)}@example.com")
     now = Time.current

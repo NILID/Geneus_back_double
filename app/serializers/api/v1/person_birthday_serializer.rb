@@ -18,7 +18,8 @@ module Api
           avatar_url: avatar_url,
           days_offset: @row.days_offset,
           age: @row.age,
-          deceased: @row.deceased
+          deceased: @row.deceased,
+          death_date_unknown: @row.death_date_unknown
         }
       end
 

@@ -101,6 +101,7 @@ module Api
           :bio,
           :birth_date_year_only,
           :death_date_year_only,
+          :death_date_unknown,
           :date_of_birth,
           :date_of_death,
           :location_of_birth,
@@ -125,7 +126,7 @@ module Api
           h[key] = nil if h[key].blank?
         end
         boolean = ActiveModel::Type::Boolean.new
-        %w[birth_date_year_only death_date_year_only].each do |key|
+        %w[birth_date_year_only death_date_year_only death_date_unknown].each do |key|
           h[key] = boolean.cast(h[key]) if h.key?(key)
         end
         h

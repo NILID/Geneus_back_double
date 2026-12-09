@@ -76,14 +76,19 @@ class Person < ApplicationRecord
   validates_date :date_of_birth, {
     :on_or_before => :date_of_death,
     :on_or_before_message => 'must be before date of death',
-    :allow_blank => true
+    :allow_blank => true,
+    :if => -> { date_of_birth.present? && date_of_death.present? }
   }
   validates_date :date_of_death, {
     :on_or_before => :today,
     :on_or_before_message => 'must be before today',
+    :allow_blank => true
+  }
+  validates_date :date_of_death, {
     :on_or_after => :date_of_birth,
     :on_or_after_message => 'must be after date of birth',
-    :allow_blank => true
+    :allow_blank => true,
+    :if => -> { date_of_birth.present? && date_of_death.present? }
   }
 
   validates :birth_latitude,
@@ -208,7 +213,8 @@ class Person < ApplicationRecord
       'avatar' => family_chart_avatar_url(request: request),
       'gender' => family_chart_gender,
       'birthday' => date_of_birth&.iso8601,
-      'death' => date_of_death&.iso8601
+      'death' => date_of_death&.iso8601,
+      'death_date_unknown' => death_date_unknown
     }.compact
   end
 
@@ -299,6 +305,11 @@ class Person < ApplicationRecord
   def normalize_year_only_date_flags
     self.birth_date_year_only = false if date_of_birth.blank?
     self.death_date_year_only = false if date_of_death.blank?
+
+    if death_date_unknown?
+      self.date_of_death = nil
+      self.death_date_year_only = false
+    end
   end
 
   def create_parentship

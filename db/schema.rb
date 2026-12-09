@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_08_07_140000) do
+ActiveRecord::Schema.define(version: 2026_12_09_150000) do
 
 
   # These are extensions that must be enabled in order to support this database
@@ -148,6 +148,7 @@ ActiveRecord::Schema.define(version: 2026_08_07_140000) do
     t.decimal "death_longitude", precision: 10, scale: 7
     t.boolean "birth_date_year_only", default: false, null: false
     t.boolean "death_date_year_only", default: false, null: false
+    t.boolean "death_date_unknown", default: false, null: false
     t.index ["chart_id"], name: "index_people_on_chart_id", unique: true
   end
 

@@ -4,7 +4,15 @@ class PersonUpcomingBirthdays
   DAYS_PAST = 2
   DAYS_FUTURE = 7
 
-  Row = Struct.new(:person, :days_offset, :occurrence_date, :age, :deceased, keyword_init: true)
+  Row = Struct.new(
+    :person,
+    :days_offset,
+    :occurrence_date,
+    :age,
+    :deceased,
+    :death_date_unknown,
+    keyword_init: true
+  )
 
   def self.call(reference_date: Date.current, days_past: DAYS_PAST, days_future: DAYS_FUTURE, living_only: false)
     new(
@@ -44,7 +52,8 @@ class PersonUpcomingBirthdays
           days_offset: offset,
           occurrence_date: target,
           age: target.year - birth.year,
-          deceased: person.date_of_death.present?
+          deceased: person.date_of_death.present?,
+          death_date_unknown: person.death_date_unknown?
         )
       end
     end
