@@ -1,0 +1,10 @@
+ru:
+  digest_mailer:
+    more_people:
+      one: "и ещё %{count} персона"
+      few: "и ещё %{count} персоны"
+      many: "и ещё %{count} персон"
+    more_photos:
+      one: "и ещё %{count} фотография"
+      few: "и ещё %{count} фотографии"
+      many: "и ещё %{count} фотографий"

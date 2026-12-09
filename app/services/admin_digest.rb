@@ -3,6 +3,7 @@
 module AdminDigest
   AUDITABLE_TYPES = %w[Person GalleryPhoto GalleryPhotoPersonTag PersonFact].freeze
   LOOKBACK = 1.month
+  LIST_LIMIT = 10
 
   Period = Struct.new(:from, :to, keyword_init: true)
   Counts = Struct.new(

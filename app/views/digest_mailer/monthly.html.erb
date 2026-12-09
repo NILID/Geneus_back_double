@@ -94,7 +94,8 @@
             </tr>
             <tr>
               <td style="padding:0 32px 24px 32px;">
-                <% payload.new_people.each do |item| %>
+                <% shown_people = payload.new_people.first(AdminDigest::LIST_LIMIT) %>
+                <% shown_people.each do |item| %>
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;border-bottom:1px solid #eee4d6;">
                     <tr>
                       <td width="56" valign="top" style="padding:8px 8px 8px 0;">
@@ -109,6 +110,11 @@
                       </td>
                     </tr>
                   </table>
+                <% end %>
+                <% if payload.new_people.size > AdminDigest::LIST_LIMIT %>
+                  <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;color:#7a6e62;">
+                    <%= I18n.t('digest_mailer.more_people', count: payload.new_people.size - AdminDigest::LIST_LIMIT, locale: :ru) %>
+                  </p>
                 <% end %>
               </td>
             </tr>
@@ -162,7 +168,8 @@
             </tr>
             <tr>
               <td style="padding:0 32px 24px 32px;">
-                <% left_photos, right_photos = payload.photos.each_with_index.partition { |_item, index| index.even? }.map { |pairs| pairs.map(&:first) } %>
+                <% shown_photos = payload.photos.first(AdminDigest::LIST_LIMIT) %>
+                <% left_photos, right_photos = shown_photos.each_with_index.partition { |_item, index| index.even? }.map { |pairs| pairs.map(&:first) } %>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td width="50%" valign="top" style="padding:0 6px 0 0;">
@@ -173,6 +180,11 @@
                     </td>
                   </tr>
                 </table>
+                <% if payload.photos.size > AdminDigest::LIST_LIMIT %>
+                  <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;color:#7a6e62;">
+                    <%= I18n.t('digest_mailer.more_photos', count: payload.photos.size - AdminDigest::LIST_LIMIT, locale: :ru) %>
+                  </p>
+                <% end %>
               </td>
             </tr>
             <% end %>

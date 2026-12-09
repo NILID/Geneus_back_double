@@ -18,6 +18,75 @@ RSpec.describe DigestMailer, type: :mailer do
     expect(mail.text_part.body.decoded).not_to include('== Дни рождения ==')
   end
 
+  it 'limits new people and photos and shows how many were left out' do
+    admin = create(:user, :admin, email: "digest-#{SecureRandom.hex(4)}@example.com")
+    now = Time.current
+    new_people = (1..12).map do |index|
+      AdminDigest::PersonCreateItem.new(
+        name: format('Newcomer %02d', index),
+        occurred_at: now,
+        url: "https://example.test/people/#{index}",
+        avatar_url: nil,
+        actor_email: nil
+      )
+    end
+    photos = (1..12).map do |index|
+      AdminDigest::PhotoItem.new(
+        caption: format('Snapshot %02d', index),
+        occurred_at: now,
+        url: "https://example.test/photos/#{index}",
+        image_url: nil,
+        actor_email: nil,
+        action: 'create'
+      )
+    end
+    payload = AdminDigest::Payload.new(
+      period: AdminDigest::Period.new(from: now - 1.month, to: now),
+      generated_at: now,
+      frontend_base: 'https://example.test',
+      birthdays: [],
+      new_people: new_people,
+      updated_people: [],
+      photos: photos,
+      photo_tags: [],
+      facts: [],
+      counts: AdminDigest::Counts.new(
+        birthdays: 0,
+        new_people: new_people.size,
+        updated_people: 0,
+        photos: photos.size,
+        photo_tags: 0,
+        facts: 0
+      )
+    )
+
+    mail = described_class.monthly(admin, payload)
+    html = mail.html_part.body.decoded
+    text = mail.text_part.body.decoded
+
+    expect(html).to include('Newcomer 10')
+    expect(html).not_to include('Newcomer 11')
+    expect(text).to include('Newcomer 10')
+    expect(text).not_to include('Newcomer 11')
+    expect(html).to include('Snapshot 10')
+    expect(html).not_to include('Snapshot 11')
+    expect(text).to include('Snapshot 10')
+    expect(text).not_to include('Snapshot 11')
+    expect(html).to include('и ещё 2 персоны')
+    expect(text).to include('и ещё 2 персоны')
+    expect(html).to include('и ещё 2 фотографии')
+    expect(text).to include('и ещё 2 фотографии')
+  end
+
+  it 'uses russian plural forms for the remaining counts' do
+    expect(I18n.t('digest_mailer.more_people', count: 1, locale: :ru)).to eq('и ещё 1 персона')
+    expect(I18n.t('digest_mailer.more_people', count: 2, locale: :ru)).to eq('и ещё 2 персоны')
+    expect(I18n.t('digest_mailer.more_people', count: 11, locale: :ru)).to eq('и ещё 11 персон')
+    expect(I18n.t('digest_mailer.more_people', count: 21, locale: :ru)).to eq('и ещё 21 персона')
+    expect(I18n.t('digest_mailer.more_photos', count: 3, locale: :ru)).to eq('и ещё 3 фотографии')
+    expect(I18n.t('digest_mailer.more_photos', count: 5, locale: :ru)).to eq('и ещё 5 фотографий')
+  end
+
   it 'does not render a caption placeholder when a photo has none' do
     admin = create(:user, :admin, email: "digest-#{SecureRandom.hex(4)}@example.com")
     Audited.store[:audited_user] = admin
