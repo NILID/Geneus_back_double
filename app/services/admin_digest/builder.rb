@@ -67,7 +67,7 @@ module AdminDigest
     def load_records(audits_by_type)
       people = Person
                .where(id: ids_for(audits_by_type, 'Person'))
-               .includes(avatar_attachment: :blob)
+               .includes(avatar_attachment: :blob, avatar_thumbnail_attachment: :blob)
                .index_by(&:id)
       photos = GalleryPhoto
                .where(id: ids_for(audits_by_type, 'GalleryPhoto'))
@@ -107,7 +107,8 @@ module AdminDigest
           age: row.age,
           death_date_unknown: row.death_date_unknown,
           url: Geneus::AppUrls.person_url(row.person),
-          avatar_url: Geneus::BlobPublicPath.absolute_url(row.person.avatar)
+          avatar_url: Geneus::BlobPublicPath.absolute_url(row.person.avatar),
+          avatar_thumbnail_url: Geneus::BlobPublicPath.absolute_url(row.person.avatar_thumbnail)
         )
       end
     end
@@ -125,6 +126,7 @@ module AdminDigest
           occurred_at: audit.created_at,
           url: Geneus::AppUrls.person_url(person),
           avatar_url: Geneus::BlobPublicPath.absolute_url(person.avatar),
+          avatar_thumbnail_url: Geneus::BlobPublicPath.absolute_url(person.avatar_thumbnail),
           actor_email: emails_by_user_id[audit.user_id]
         )
       end
@@ -146,6 +148,7 @@ module AdminDigest
           occurred_at: audit.created_at,
           url: Geneus::AppUrls.person_url(person),
           avatar_url: Geneus::BlobPublicPath.absolute_url(person.avatar),
+          avatar_thumbnail_url: Geneus::BlobPublicPath.absolute_url(person.avatar_thumbnail),
           actor_email: emails_by_user_id[audit.user_id],
           changes: changes
         )

@@ -9,6 +9,8 @@ module Api
         base = Person.find_for_api!(params[:id])
         authorize! :read, base
         person = Person.includes(
+          { avatar_attachment: :blob },
+          { avatar_thumbnail_attachment: :blob },
           tagged_gallery_photos: [
             :user,
             { gallery_photo_person_tags: :person },
@@ -26,9 +28,15 @@ module Api
         person = Person.find_for_api!(params[:id])
         authorize! :update, person
         attrs = api_person_attributes
+        avatar_upload = attrs[:avatar]
         remove_avatar = ActiveModel::Type::Boolean.new.cast(attrs.delete(:remove_avatar))
-        person.avatar.purge if remove_avatar && person.avatar.attached?
+        if remove_avatar
+          person.avatar.purge if person.avatar.attached?
+          person.avatar_thumbnail.purge if person.avatar_thumbnail.attached?
+        end
         if person.update(attrs)
+          sync_avatar_thumbnail(person, avatar_upload)
+          person.reload
           render json: { person: Api::V1::PersonSerializer.new(person, request: request).as_json }
         else
           render json: { errors: person.errors.full_messages }, status: :unprocessable_entity
@@ -41,7 +49,7 @@ module Api
         authorize! :read, Person
         people = Person
           .where('birth_latitude IS NOT NULL OR death_latitude IS NOT NULL')
-          .includes(avatar_attachment: :blob)
+          .includes(avatar_attachment: :blob, avatar_thumbnail_attachment: :blob)
         render json: {
           people: Api::V1::PersonMapLocationSerializer.collection(people, request: request)
         }
@@ -52,7 +60,7 @@ module Api
         people = Person
           .order(updated_at: :desc)
           .limit(6)
-          .includes(avatar_attachment: :blob)
+          .includes(avatar_attachment: :blob, avatar_thumbnail_attachment: :blob)
         render json: {
           people: people.map { |p| Api::V1::PersonHomeRowSerializer.new(p, request: request).as_json }
         }
@@ -73,7 +81,10 @@ module Api
 
       def family_chart
         authorize! :read, Person
-        people = Person.all.includes(avatar_attachment: [:blob])
+        people = Person.all.includes(
+          avatar_attachment: [:blob],
+          avatar_thumbnail_attachment: [:blob]
+        )
         serializer = FamilyChartSerializer.new(people, request: request)
 
         if ActiveModel::Type::Boolean.new.cast(params[:with_connectors])
@@ -91,13 +102,32 @@ module Api
           removed_ids: payload[:removed_ids]
         ).call
 
-        people = Person.all.includes(avatar_attachment: [:blob])
+        people = Person.all.includes(
+          avatar_attachment: [:blob],
+          avatar_thumbnail_attachment: [:blob]
+        )
         render json: { ok: true, nodes: FamilyChartSerializer.new(people, request: request).nodes }
       rescue FamilyChartTreeSync::Error => e
         render json: { ok: false, errors: [e.message] }, status: :unprocessable_entity
       end
 
       private
+
+      def sync_avatar_thumbnail(person, uploaded)
+        unless person.avatar.attached?
+          person.avatar_thumbnail.purge if person.avatar_thumbnail.attached?
+          return
+        end
+
+        if uploaded.present?
+          source_path = uploaded.respond_to?(:tempfile) ? uploaded.tempfile&.path : nil
+          PersonAvatarImageDerivatives.new(person, source_path: source_path).regenerate!
+        else
+          PersonAvatarImageDerivatives.new(person).generate_missing!
+        end
+      rescue StandardError => e
+        Rails.logger.warn("[Person ##{person.id}] avatar thumbnail: #{e.class}: #{e.message}")
+      end
 
       def api_person_attributes
         permitted = params.require(:person).permit(

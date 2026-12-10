@@ -28,6 +28,7 @@ RSpec.describe 'Api::V1::People', type: :request do
       expect(json['person']['first_name']).to eq('Api')
       expect(json['person']['last_name']).to eq('Person')
       expect(json['person']['avatar_url']).to be_nil
+      expect(json['person']['avatar_thumbnail_url']).to be_nil
       expect(json['person']).to have_key('birth_date_year_only')
       expect(json['person']).to have_key('death_date_year_only')
       expect(json['person']).to have_key('death_date_unknown')
@@ -493,9 +494,13 @@ RSpec.describe 'Api::V1::People', type: :request do
       expect(response).to have_http_status(:ok)
       person.reload
       expect(person.avatar.attached?).to be true
+      expect(person.avatar_thumbnail.attached?).to be true
       json = JSON.parse(response.body)
       expect(json['person']['avatar_url']).to be_present
       expect(json['person']['avatar_url']).to include('/rails/active_storage/blobs/proxy/')
+      expect(json['person']['avatar_thumbnail_url']).to be_present
+      expect(json['person']['avatar_thumbnail_url']).to include('/rails/active_storage/blobs/proxy/')
+      expect(json['person']['avatar_thumbnail_url']).not_to eq(json['person']['avatar_url'])
     end
 
     it 'removes avatar when remove_avatar is true' do
@@ -504,7 +509,9 @@ RSpec.describe 'Api::V1::People', type: :request do
         'image/png'
       )
       person.avatar.attach(io: File.open(png.path), filename: '1x1.png', content_type: 'image/png')
+      person.avatar_thumbnail.attach(io: File.open(png.path), filename: '1x1-thumbnail.png', content_type: 'image/png')
       expect(person.avatar.attached?).to be true
+      expect(person.avatar_thumbnail.attached?).to be true
 
       patch api_v1_person_path(person.id),
             params: {
@@ -521,8 +528,10 @@ RSpec.describe 'Api::V1::People', type: :request do
       expect(response).to have_http_status(:ok)
       person.reload
       expect(person.avatar.attached?).to be false
+      expect(person.avatar_thumbnail.attached?).to be false
       json = JSON.parse(response.body)
       expect(json['person']['avatar_url']).to be_nil
+      expect(json['person']['avatar_thumbnail_url']).to be_nil
     end
   end
 end

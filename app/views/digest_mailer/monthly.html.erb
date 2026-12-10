@@ -69,7 +69,7 @@
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;background-color:#fff7ee;border:1px solid #edd9c4;">
                     <tr>
                       <td width="64" valign="top" style="padding:10px;">
-                        <%= render 'digest_mailer/thumb', url: item.avatar_url, alt: item.name, fallback: item.name.to_s.first %>
+                        <%= render 'digest_mailer/thumb', url: item.avatar_thumbnail_url.presence || item.avatar_url, alt: item.name, fallback: item.name.to_s.first %>
                       </td>
                       <td valign="middle" style="padding:10px 12px 10px 0;font-family:Georgia,'Times New Roman',serif;color:#2c241c;">
                         <a href="<%= item.url %>" style="color:#8b3a2a;text-decoration:none;font-size:16px;"><%= item.name %></a>
@@ -99,7 +99,7 @@
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;border-bottom:1px solid #eee4d6;">
                     <tr>
                       <td width="56" valign="top" style="padding:8px 8px 8px 0;">
-                        <%= render 'digest_mailer/thumb', url: item.avatar_url, alt: item.name, fallback: item.name.to_s.first, size: 48 %>
+                        <%= render 'digest_mailer/thumb', url: item.avatar_thumbnail_url.presence || item.avatar_url, alt: item.name, fallback: item.name.to_s.first, size: 48 %>
                       </td>
                       <td valign="middle" style="padding:8px 0;font-family:Georgia,'Times New Roman',serif;color:#2c241c;">
                         <a href="<%= item.url %>" style="color:#8b3a2a;text-decoration:none;font-size:16px;"><%= item.name %></a>
@@ -133,7 +133,7 @@
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;background-color:#f7f3ea;border:1px solid #e6dcc8;">
                     <tr>
                       <td width="56" valign="top" style="padding:10px;">
-                        <%= render 'digest_mailer/thumb', url: item.avatar_url, alt: item.name, fallback: item.name.to_s.first, size: 48 %>
+                        <%= render 'digest_mailer/thumb', url: item.avatar_thumbnail_url.presence || item.avatar_url, alt: item.name, fallback: item.name.to_s.first, size: 48 %>
                       </td>
                       <td valign="top" style="padding:10px 12px 10px 0;font-family:Georgia,'Times New Roman',serif;color:#2c241c;">
                         <a href="<%= item.url %>" style="color:#8b3a2a;text-decoration:none;font-size:16px;"><%= item.name %></a>

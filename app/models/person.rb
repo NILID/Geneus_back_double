@@ -9,6 +9,7 @@ class Person < ApplicationRecord
   before_validation :normalize_year_only_date_flags
 
   has_one_attached :avatar, service: Geneus::ActiveStorageServices.avatar
+  has_one_attached :avatar_thumbnail, service: Geneus::ActiveStorageServices.avatar
 
   validate :acceptable_avatar, if: -> { avatar.attached? }
 
@@ -226,6 +227,12 @@ class Person < ApplicationRecord
     [first_name, last_name].compact_blank.join(' ')
   end
 
+  # Для сеток, карточек и писем используем уменьшенную копию. Полноразмерный
+  # +avatar+ нужен только для просмотра фото.
+  def avatar_for_display
+    avatar_thumbnail.attached? ? avatar_thumbnail : avatar
+  end
+
   # === Генерация JSON для дерева — ВАЖНО: вынести в отдельный сервис! ===
   def ancestry_json
     person_data = attributes.except('created_at', 'updated_at').merge(
@@ -288,7 +295,7 @@ class Person < ApplicationRecord
 
   # Как в Api::V1::PersonSerializer — абсолютный URL от текущего запроса (не глобальный default_url_options).
   def family_chart_avatar_url(request:)
-    Geneus::BlobPublicPath.url(avatar, request: request)
+    Geneus::BlobPublicPath.url(avatar_for_display, request: request)
   end
 
   def acceptable_avatar

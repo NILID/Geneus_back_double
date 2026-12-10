@@ -16,6 +16,7 @@ module Api
           first_name: @person.first_name,
           last_name: @person.last_name,
           avatar_url: avatar_url,
+          avatar_thumbnail_url: avatar_thumbnail_url,
           days_offset: @row.days_offset,
           age: @row.age,
           deceased: @row.deceased,
@@ -27,6 +28,10 @@ module Api
 
       def avatar_url
         Geneus::BlobPublicPath.url(@person.avatar, request: @request)
+      end
+
+      def avatar_thumbnail_url
+        Geneus::BlobPublicPath.url(@person.avatar_thumbnail, request: @request)
       end
     end
   end

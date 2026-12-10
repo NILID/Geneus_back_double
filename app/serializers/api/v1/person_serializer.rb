@@ -29,6 +29,7 @@ module Api
           death_latitude: decimal_to_json(@person.death_latitude),
           death_longitude: decimal_to_json(@person.death_longitude),
           avatar_url: avatar_url,
+          avatar_thumbnail_url: avatar_thumbnail_url,
           parents: @person.parents.map { |p| summary(p) },
           partners: @person.partners.distinct.map { |p| summary(p) },
           children: @person.children.map { |p| summary(p) },
@@ -62,6 +63,10 @@ module Api
 
       def avatar_url
         Geneus::BlobPublicPath.url(@person.avatar, request: @request)
+      end
+
+      def avatar_thumbnail_url
+        Geneus::BlobPublicPath.url(@person.avatar_thumbnail, request: @request)
       end
 
       def summary(person)

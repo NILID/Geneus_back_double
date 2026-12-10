@@ -65,6 +65,43 @@ RSpec.describe DigestMailer, type: :mailer do
     expect(html).not_to include('https://example.test/tagged-full-size.jpg')
   end
 
+  it 'uses avatar thumbnails for people in the digest' do
+    admin = create(:user, :admin, email: "digest-#{SecureRandom.hex(4)}@example.com")
+    now = Time.current
+    person = AdminDigest::PersonCreateItem.new(
+      name: 'Thumbnail Person',
+      occurred_at: now,
+      url: 'https://example.test/people/1',
+      avatar_url: 'https://example.test/avatar-full-size.jpg',
+      avatar_thumbnail_url: 'https://example.test/avatar-thumbnail.jpg',
+      actor_email: nil
+    )
+    payload = AdminDigest::Payload.new(
+      period: AdminDigest::Period.new(from: now - 1.month, to: now),
+      generated_at: now,
+      frontend_base: 'https://example.test',
+      birthdays: [],
+      new_people: [person],
+      updated_people: [],
+      photos: [],
+      photo_tags: [],
+      facts: [],
+      counts: AdminDigest::Counts.new(
+        birthdays: 0,
+        new_people: 1,
+        updated_people: 0,
+        photos: 0,
+        photo_tags: 0,
+        facts: 0
+      )
+    )
+
+    html = described_class.monthly(admin, payload).html_part.body.decoded
+
+    expect(html).to include('https://example.test/avatar-thumbnail.jpg')
+    expect(html).not_to include('https://example.test/avatar-full-size.jpg')
+  end
+
   it 'renders birthdays with unknown death dates as years since birth' do
     admin = create(:user, :admin, email: "digest-#{SecureRandom.hex(4)}@example.com")
     now = Time.current

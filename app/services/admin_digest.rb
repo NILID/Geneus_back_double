@@ -37,6 +37,7 @@ module AdminDigest
     :death_date_unknown,
     :url,
     :avatar_url,
+    :avatar_thumbnail_url,
     keyword_init: true
   )
   PersonCreateItem = Struct.new(
@@ -45,6 +46,7 @@ module AdminDigest
     :occurred_at,
     :url,
     :avatar_url,
+    :avatar_thumbnail_url,
     :actor_email,
     keyword_init: true
   )
@@ -54,6 +56,7 @@ module AdminDigest
     :occurred_at,
     :url,
     :avatar_url,
+    :avatar_thumbnail_url,
     :actor_email,
     :changes,
     keyword_init: true

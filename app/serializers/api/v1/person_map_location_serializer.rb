@@ -19,6 +19,7 @@ module Api
           first_name: @person.first_name,
           last_name: @person.last_name,
           avatar_url: avatar_url,
+          avatar_thumbnail_url: avatar_thumbnail_url,
           location_of_birth: @person.location_of_birth,
           location_of_death: @person.location_of_death,
           birth_latitude: decimal_to_json(@person.birth_latitude),
@@ -32,6 +33,10 @@ module Api
 
       def avatar_url
         Geneus::BlobPublicPath.url(@person.avatar, request: @request)
+      end
+
+      def avatar_thumbnail_url
+        Geneus::BlobPublicPath.url(@person.avatar_thumbnail, request: @request)
       end
 
       def decimal_to_json(value)

@@ -15,6 +15,7 @@ module Api
           first_name: @person.first_name,
           last_name: @person.last_name,
           avatar_url: avatar_url,
+          avatar_thumbnail_url: avatar_thumbnail_url,
           updated_at: @person.updated_at.iso8601
         }
       end
@@ -23,6 +24,10 @@ module Api
 
       def avatar_url
         Geneus::BlobPublicPath.url(@person.avatar, request: @request)
+      end
+
+      def avatar_thumbnail_url
+        Geneus::BlobPublicPath.url(@person.avatar_thumbnail, request: @request)
       end
     end
   end

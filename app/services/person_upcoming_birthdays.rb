@@ -37,7 +37,7 @@ class PersonUpcomingBirthdays
     scope = Person
             .where.not(date_of_birth: nil)
             .where(birth_date_year_only: false)
-            .includes(avatar_attachment: :blob)
+            .includes(avatar_attachment: :blob, avatar_thumbnail_attachment: :blob)
     scope = scope.where(date_of_death: nil) if @living_only
 
     rows = []
