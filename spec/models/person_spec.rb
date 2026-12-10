@@ -29,6 +29,31 @@ RSpec.describe Person, type: :model do
     expect(person.errors[:date_of_birth]).not_to be_empty
   end
 
+  it 'allows year-only death in the birth year even if the birth date is later that year' do
+    person.date_of_birth = Date.new(1980, 12, 31)
+    person.date_of_death = Date.new(1980, 1, 1)
+    person.death_date_year_only = true
+    expect(person).to be_valid
+  end
+
+  it 'allows year-only birth and death in the same year' do
+    person.date_of_birth = Date.new(1980, 1, 1)
+    person.date_of_death = Date.new(1980, 1, 1)
+    person.birth_date_year_only = true
+    person.death_date_year_only = true
+    expect(person).to be_valid
+  end
+
+  it 'rejects a death year before the birth year in year-only mode' do
+    person.date_of_birth = Date.new(1980, 1, 1)
+    person.date_of_death = Date.new(1979, 1, 1)
+    person.birth_date_year_only = true
+    person.death_date_year_only = true
+    expect(person).not_to be_valid
+    expect(person.errors[:date_of_death]).not_to be_empty
+    expect(person.errors[:date_of_birth]).not_to be_empty
+  end
+
   it 'birth must be before current date ' do
     person.date_of_birth = DateTime.now + 1.day
     expect(person.valid?).to be false

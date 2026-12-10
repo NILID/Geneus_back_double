@@ -74,23 +74,12 @@ class Person < ApplicationRecord
     :on_or_before_message => 'must be before today',
     :allow_blank => true
   }
-  validates_date :date_of_birth, {
-    :on_or_before => :date_of_death,
-    :on_or_before_message => 'must be before date of death',
-    :allow_blank => true,
-    :if => -> { date_of_birth.present? && date_of_death.present? }
-  }
   validates_date :date_of_death, {
     :on_or_before => :today,
     :on_or_before_message => 'must be before today',
     :allow_blank => true
   }
-  validates_date :date_of_death, {
-    :on_or_after => :date_of_birth,
-    :on_or_after_message => 'must be after date of birth',
-    :allow_blank => true,
-    :if => -> { date_of_birth.present? && date_of_death.present? }
-  }
+  validate :death_date_not_before_birth
 
   validates :birth_latitude,
             numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90, allow_nil: true }
@@ -116,6 +105,22 @@ class Person < ApplicationRecord
     return if death_latitude.present? && death_longitude.present?
 
     errors.add(:base, 'Широта и долгота места смерти должны быть заданы вместе или обе пусты')
+  end
+
+  # Если хотя бы одна из дат задана «только годом», сравниваем годы, иначе — полные даты.
+  def death_date_not_before_birth
+    return if date_of_birth.blank? || date_of_death.blank?
+
+    before_birth =
+      if birth_date_year_only? || death_date_year_only?
+        date_of_death.year < date_of_birth.year
+      else
+        date_of_death < date_of_birth
+      end
+    return unless before_birth
+
+    errors.add(:date_of_death, 'must be after date of birth')
+    errors.add(:date_of_birth, 'must be before date of death')
   end
 
   def children
