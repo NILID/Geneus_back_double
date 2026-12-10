@@ -64,6 +64,11 @@ RSpec.describe AdminDigest::Builder do
       Audited.store[:audited_user] = actor
       begin
         photo = create(:gallery_photo, user: actor, caption: 'Family picnic')
+        photo.thumbnail.attach(
+          io: StringIO.new(File.binread(Rails.root.join('spec/fixtures/files/1x1.png'))),
+          filename: 'family-picnic-thumbnail.png',
+          content_type: 'image/png'
+        )
         photo.gallery_photo_person_tags.create!(person: new_person)
         fact = create(:person_fact, person: new_person, user: actor, body: 'Любил чай.')
       ensure
@@ -86,8 +91,11 @@ RSpec.describe AdminDigest::Builder do
 
       expect(payload.photos.map(&:caption)).to include('Family picnic')
       expect(payload.photos.first.image_url).to include('/rails/active_storage/blobs/proxy/')
+      expect(payload.photos.first.thumbnail_url).to include('/rails/active_storage/blobs/proxy/')
+      expect(payload.photos.first.thumbnail_url).not_to eq(payload.photos.first.image_url)
       expect(payload.photos.first.url).to eq(Geneus::AppUrls.media_url(photo))
       expect(payload.photo_tags.first.photo_url).to eq(Geneus::AppUrls.media_url(photo))
+      expect(payload.photo_tags.first.thumbnail_url).to eq(payload.photos.first.thumbnail_url)
 
       expect(payload.photo_tags.flat_map { |item| item.people.map(&:name) }).to include('New Relative')
       expect(payload.facts.map(&:body)).to include('Любил чай.')

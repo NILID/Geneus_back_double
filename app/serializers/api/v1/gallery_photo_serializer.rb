@@ -16,6 +16,8 @@ module Api
           caption: @gallery_photo.caption,
           taken_year: @gallery_photo.taken_year,
           image_url: image_url,
+          thumbnail_url: thumbnail_url,
+          preview_url: preview_url,
           created_at: @gallery_photo.created_at.iso8601,
           comments_count: @gallery_photo.comments_count,
           tagged_people: tagged_people_json
@@ -50,6 +52,14 @@ module Api
 
       def image_url
         Geneus::BlobPublicPath.url(@gallery_photo.image, request: @request)
+      end
+
+      def thumbnail_url
+        Geneus::BlobPublicPath.url(@gallery_photo.thumbnail, request: @request)
+      end
+
+      def preview_url
+        Geneus::BlobPublicPath.url(@gallery_photo.preview, request: @request)
       end
     end
   end

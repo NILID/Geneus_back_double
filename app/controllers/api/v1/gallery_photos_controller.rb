@@ -9,7 +9,13 @@ module Api
         authorize! :read, GalleryPhoto
         scope = GalleryPhoto
           .order(created_at: :desc)
-          .includes(:user, gallery_photo_person_tags: :person, image_attachment: :blob)
+          .includes(
+            :user,
+            { gallery_photo_person_tags: :person },
+            { image_attachment: :blob },
+            { thumbnail_attachment: :blob },
+            { preview_attachment: :blob }
+          )
         scope = apply_taken_year_filter(scope)
         pagy, photos = pagy(scope, page: gallery_page_param, limit: gallery_per_page_param)
         render json: {
@@ -20,7 +26,13 @@ module Api
 
       def show
         photo = GalleryPhoto
-          .includes(:user, gallery_photo_person_tags: :person, image_attachment: :blob)
+          .includes(
+            :user,
+            { gallery_photo_person_tags: :person },
+            { image_attachment: :blob },
+            { thumbnail_attachment: :blob },
+            { preview_attachment: :blob }
+          )
           .find(params[:id])
         authorize! :read, photo
         render json: {
@@ -40,6 +52,8 @@ module Api
           render json: { errors: photo.errors.full_messages }, status: :unprocessable_entity
           return
         end
+
+        generate_image_derivatives(photo, permitted[:image])
 
         if (person_tags_in_raw?(raw) || person_ids_in_raw?(raw)) && !apply_person_tags!(photo, permitted, raw)
           return
@@ -67,6 +81,8 @@ module Api
           render json: { errors: photo.errors.full_messages }, status: :unprocessable_entity
           return
         end
+
+        generate_image_derivatives(photo, permitted[:image])
 
         if (person_tags_in_raw?(raw) || person_ids_in_raw?(raw)) && !apply_person_tags!(photo, permitted, raw)
           return
@@ -118,6 +134,15 @@ module Api
 
       def gallery_has_photos_without_taken_year?
         GalleryPhoto.where(taken_year: nil).exists?
+      end
+
+      def generate_image_derivatives(photo, uploaded)
+        return if uploaded.blank?
+
+        source_path = uploaded.respond_to?(:tempfile) ? uploaded.tempfile&.path : nil
+        GalleryPhotoImageDerivatives.new(photo, source_path: source_path).regenerate!
+      rescue StandardError => e
+        Rails.logger.warn("[GalleryPhoto ##{photo.id}] image derivatives: #{e.class}: #{e.message}")
       end
 
       def apply_taken_year_filter(scope)

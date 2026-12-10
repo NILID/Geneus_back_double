@@ -18,6 +18,53 @@ RSpec.describe DigestMailer, type: :mailer do
     expect(mail.text_part.body.decoded).not_to include('== Дни рождения ==')
   end
 
+  it 'uses photo thumbnails in the gallery instead of full-size images' do
+    admin = create(:user, :admin, email: "digest-#{SecureRandom.hex(4)}@example.com")
+    now = Time.current
+    photo = AdminDigest::PhotoItem.new(
+      caption: 'Thumbnail photo',
+      occurred_at: now,
+      url: 'https://example.test/photos/1',
+      image_url: 'https://example.test/full-size.jpg',
+      thumbnail_url: 'https://example.test/thumbnail.jpg',
+      actor_email: nil,
+      action: 'create'
+    )
+    photo_tag = AdminDigest::PhotoTagItem.new(
+      photo_caption: 'Tagged photo',
+      photo_url: 'https://example.test/photos/2',
+      image_url: 'https://example.test/tagged-full-size.jpg',
+      thumbnail_url: 'https://example.test/tagged-thumbnail.jpg',
+      people: []
+    )
+    payload = AdminDigest::Payload.new(
+      period: AdminDigest::Period.new(from: now - 1.month, to: now),
+      generated_at: now,
+      frontend_base: 'https://example.test',
+      birthdays: [],
+      new_people: [],
+      updated_people: [],
+      photos: [photo],
+      photo_tags: [photo_tag],
+      facts: [],
+      counts: AdminDigest::Counts.new(
+        birthdays: 0,
+        new_people: 0,
+        updated_people: 0,
+        photos: 1,
+        photo_tags: 1,
+        facts: 0
+      )
+    )
+
+    html = described_class.monthly(admin, payload).html_part.body.decoded
+
+    expect(html).to include('https://example.test/thumbnail.jpg')
+    expect(html).to include('https://example.test/tagged-thumbnail.jpg')
+    expect(html).not_to include('https://example.test/full-size.jpg')
+    expect(html).not_to include('https://example.test/tagged-full-size.jpg')
+  end
+
   it 'renders birthdays with unknown death dates as years since birth' do
     admin = create(:user, :admin, email: "digest-#{SecureRandom.hex(4)}@example.com")
     now = Time.current

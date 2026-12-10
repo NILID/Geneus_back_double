@@ -142,6 +142,23 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
       expect(json['gallery_photo']['image_url']).to be_present
     end
 
+    it 'returns thumbnail and preview urls after upload' do
+      editor = create(:user, :moderator)
+      png = Rack::Test::UploadedFile.new(
+        Rails.root.join('spec/fixtures/files/1x1.png'),
+        'image/png'
+      )
+
+      post api_v1_gallery_photos_path,
+           params: { gallery_photo: { image: png } },
+           headers: { 'Authorization' => "Bearer #{bearer_token(editor)}" }
+
+      expect(response).to have_http_status(:created)
+      json = JSON.parse(response.body)
+      expect(json['gallery_photo']['thumbnail_url']).to be_present
+      expect(json['gallery_photo']['preview_url']).to be_present
+    end
+
     it 'creates a photo with taken_year' do
       png = Rack::Test::UploadedFile.new(
         Rails.root.join('spec/fixtures/files/1x1.png'),

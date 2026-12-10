@@ -64,6 +64,7 @@ module AdminDigest
     :occurred_at,
     :url,
     :image_url,
+    :thumbnail_url,
     :actor_email,
     :action,
     keyword_init: true
@@ -73,6 +74,7 @@ module AdminDigest
     :photo_caption,
     :photo_url,
     :image_url,
+    :thumbnail_url,
     :people,
     keyword_init: true
   )

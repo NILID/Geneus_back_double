@@ -48,7 +48,7 @@ module AdminDigest
 
       def years(n)
         n = n.to_i
-        "#{n} #{year_word(n)}"
+        "#{n} #{pluralize_ru(n, 'год', 'года', 'лет')}"
       end
 
       def birthday_age(item)
@@ -63,7 +63,7 @@ module AdminDigest
         return 'сегодня' if n.zero?
         return 'завтра' if n == 1
 
-        "#{n} #{day_word(n)}"
+        "#{n} #{pluralize_ru(n, 'день', 'дня', 'дней')}"
       end
 
       def person_name(person)
@@ -135,7 +135,7 @@ module AdminDigest
       end
 
       def blank_value?(raw)
-        raw.nil? || (raw.respond_to?(:blank?) && raw.blank?)
+        raw.blank?
       end
 
       def gender_label(raw)
@@ -146,22 +146,13 @@ module AdminDigest
         end
       end
 
-      def year_word(n)
+      def pluralize_ru(n, one, few, many)
         mod10 = n % 10
         mod100 = n % 100
-        return 'год' if mod10 == 1 && mod100 != 11
-        return 'года' if mod10.between?(2, 4) && (mod100 < 10 || mod100 >= 20)
+        return one if mod10 == 1 && mod100 != 11
+        return few if mod10.between?(2, 4) && (mod100 < 10 || mod100 >= 20)
 
-        'лет'
-      end
-
-      def day_word(n)
-        mod10 = n % 10
-        mod100 = n % 100
-        return 'день' if mod10 == 1 && mod100 != 11
-        return 'дня' if mod10.between?(2, 4) && (mod100 < 10 || mod100 >= 20)
-
-        'дней'
+        many
       end
 
       def normalize_hash(raw)

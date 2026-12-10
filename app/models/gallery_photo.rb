@@ -10,6 +10,8 @@ class GalleryPhoto < ApplicationRecord
   has_many :tagged_people, through: :gallery_photo_person_tags, source: :person
 
   has_one_attached :image, service: Geneus::ActiveStorageServices.gallery
+  has_one_attached :thumbnail, service: Geneus::ActiveStorageServices.gallery
+  has_one_attached :preview, service: Geneus::ActiveStorageServices.gallery
 
   ALLOWED_TYPES = %w[image/jpeg image/png image/webp image/gif].freeze
   MAX_SIZE = 15.megabytes

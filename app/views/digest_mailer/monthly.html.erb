@@ -208,7 +208,7 @@
                     <tr>
                       <td width="56" valign="top" style="padding:8px 8px 8px 0;">
                         <a href="<%= item.photo_url %>" style="text-decoration:none;">
-                          <%= render 'digest_mailer/thumb', url: item.image_url, alt: item.photo_caption.presence || 'Фото', fallback: 'Ф', size: 48 %>
+                          <%= render 'digest_mailer/thumb', url: item.thumbnail_url.presence || item.image_url, alt: item.photo_caption.presence || 'Фото', fallback: 'Ф', size: 48 %>
                         </a>
                       </td>
                       <td valign="middle" style="padding:8px 0;font-family:Georgia,'Times New Roman',serif;color:#2c241c;font-size:14px;">

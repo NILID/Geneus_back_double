@@ -1,9 +1,10 @@
+<% photo_src = item.thumbnail_url.presence || item.image_url %>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;border:1px solid #e6dcc8;">
   <tr>
     <td style="padding:0;background-color:#efe6d8;">
-      <% if item.image_url.present? %>
+      <% if photo_src.present? %>
         <a href="<%= item.url %>" style="text-decoration:none;">
-          <img src="<%= item.image_url %>" alt="<%= item.caption.presence || 'Фото' %>" width="280" style="display:block;width:100%;max-width:280px;height:auto;border:0;" />
+          <img src="<%= photo_src %>" alt="<%= item.caption.presence || 'Фото' %>" width="280" style="display:block;width:100%;max-width:280px;height:auto;border:0;" />
         </a>
       <% else %>
         <p style="margin:24px 12px;font-family:Georgia,serif;color:#7a6e62;text-align:center;">Нет превью</p>
