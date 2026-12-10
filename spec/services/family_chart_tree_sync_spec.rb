@@ -7,8 +7,8 @@ RSpec.describe FamilyChartTreeSync do
     let!(:child) { create(:person, first_name: 'Bob', last_name: 'Doe', gender: 'male') }
 
     before do
+      # Обновление родителей ребёнка через Parentship#manage_partner само создаёт партнёрство.
       child.parentship.update!(father: father, mother: mother)
-      father.partnerships.create!(partner: mother)
     end
 
     it 'updates person attributes from chart data' do

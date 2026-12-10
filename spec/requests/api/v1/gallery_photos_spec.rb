@@ -4,10 +4,11 @@ require 'rails_helper'
 
 RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
   let(:user) { create(:user) }
+  let(:editor) { create(:user, :moderator) }
   let(:other_user) { create(:user) }
   let!(:tag_person) { create(:person, first_name: 'Tagged', last_name: 'One', gender: 'female') }
 
-  def bearer_token(for_user = user)
+  def bearer_token(for_user = editor)
     Warden::JWTAuth::UserEncoder.new.call(for_user, :user, nil).first
   end
 
@@ -137,13 +138,26 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
       expect(response).to have_http_status(:created)
       json = JSON.parse(response.body)
       expect(json['gallery_photo']['caption']).to eq('Vacation')
-      expect(json['gallery_photo']['user_id']).to eq(user.id)
-      expect(json['gallery_photo']['uploaded_by_email']).to eq(user.email)
+      expect(json['gallery_photo']['user_id']).to eq(editor.id)
+      expect(json['gallery_photo']['uploaded_by_email']).to eq(editor.email)
       expect(json['gallery_photo']['image_url']).to be_present
     end
 
+    it 'returns 403 when a regular user tries to upload a photo' do
+      png = Rack::Test::UploadedFile.new(
+        Rails.root.join('spec/fixtures/files/1x1.png'),
+        'image/png'
+      )
+      expect do
+        post api_v1_gallery_photos_path,
+             params: { gallery_photo: { image: png } },
+             headers: { 'Authorization' => "Bearer #{bearer_token(user)}" }
+      end.not_to change(GalleryPhoto, :count)
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
     it 'returns thumbnail and preview urls after upload' do
-      editor = create(:user, :moderator)
       png = Rack::Test::UploadedFile.new(
         Rails.root.join('spec/fixtures/files/1x1.png'),
         'image/png'
@@ -220,7 +234,7 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
     end
 
     it 'updates caption for own photo' do
-      photo = create(:gallery_photo, user: user, caption: 'Old')
+      photo = create(:gallery_photo, user: editor, caption: 'Old')
       patch api_v1_gallery_photo_path(photo),
             params: { gallery_photo: { caption: 'New title' } },
             headers: { 'Authorization' => "Bearer #{bearer_token}" },
@@ -233,7 +247,7 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
     end
 
     it 'clears caption when sent blank' do
-      photo = create(:gallery_photo, user: user, caption: 'Old')
+      photo = create(:gallery_photo, user: editor, caption: 'Old')
       patch api_v1_gallery_photo_path(photo),
             params: { gallery_photo: { caption: '' } },
             headers: { 'Authorization' => "Bearer #{bearer_token}" },
@@ -243,18 +257,30 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
       expect(photo.reload.caption).to be_nil
     end
 
-    it 'returns 404 when updating other user photo' do
+    it 'allows a moderator to update another user photo' do
       photo = create(:gallery_photo, user: other_user)
       patch api_v1_gallery_photo_path(photo),
-            params: { gallery_photo: { caption: 'Hack' } },
+            params: { gallery_photo: { caption: 'Moderated' } },
             headers: { 'Authorization' => "Bearer #{bearer_token}" },
             as: :json
 
-      expect(response).to have_http_status(:not_found)
+      expect(response).to have_http_status(:ok)
+      expect(photo.reload.caption).to eq('Moderated')
+    end
+
+    it 'returns 403 when a regular user tries to update a photo' do
+      photo = create(:gallery_photo, user: editor, caption: 'Old')
+      patch api_v1_gallery_photo_path(photo),
+            params: { gallery_photo: { caption: 'Hack' } },
+            headers: { 'Authorization' => "Bearer #{bearer_token(user)}" },
+            as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(photo.reload.caption).to eq('Old')
     end
 
     it 'replaces image for own photo' do
-      photo = create(:gallery_photo, user: user)
+      photo = create(:gallery_photo, user: editor)
       png = Rack::Test::UploadedFile.new(
         Rails.root.join('spec/fixtures/files/1x1.png'),
         'image/png'
@@ -268,7 +294,7 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
     end
 
     it 'updates person_ids for own photo' do
-      photo = create(:gallery_photo, user: user)
+      photo = create(:gallery_photo, user: editor)
       patch api_v1_gallery_photo_path(photo),
             params: { gallery_photo: { person_ids: [tag_person.id] } },
             headers: { 'Authorization' => "Bearer #{bearer_token}" },
@@ -281,7 +307,7 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
     end
 
     it 'updates person_tags with region coordinates' do
-      photo = create(:gallery_photo, user: user)
+      photo = create(:gallery_photo, user: editor)
       patch api_v1_gallery_photo_path(photo),
             params: {
               gallery_photo: {
@@ -311,7 +337,7 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
     end
 
     it 'returns 422 for invalid region coordinates' do
-      photo = create(:gallery_photo, user: user)
+      photo = create(:gallery_photo, user: editor)
       patch api_v1_gallery_photo_path(photo),
             params: {
               gallery_photo: {
@@ -327,7 +353,7 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
     end
 
     it 'updates taken_year for own photo' do
-      photo = create(:gallery_photo, user: user)
+      photo = create(:gallery_photo, user: editor)
       patch api_v1_gallery_photo_path(photo),
             params: { gallery_photo: { taken_year: 1998 } },
             headers: { 'Authorization' => "Bearer #{bearer_token}" },
@@ -340,7 +366,7 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
     end
 
     it 'clears taken_year when sent blank' do
-      photo = create(:gallery_photo, user: user, taken_year: 2000)
+      photo = create(:gallery_photo, user: editor, taken_year: 2000)
       patch api_v1_gallery_photo_path(photo),
             params: { gallery_photo: { taken_year: '' } },
             headers: { 'Authorization' => "Bearer #{bearer_token}" },
@@ -359,7 +385,7 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
     end
 
     it 'deletes own photo' do
-      photo = create(:gallery_photo, user: user)
+      photo = create(:gallery_photo, user: editor)
       expect do
         delete api_v1_gallery_photo_path(photo),
                headers: { 'Authorization' => "Bearer #{bearer_token}" }
@@ -367,11 +393,22 @@ RSpec.describe 'Api::V1::GalleryPhotos', type: :request do
       expect(response).to have_http_status(:no_content)
     end
 
-    it 'returns 404 for other user photo' do
+    it 'allows a moderator to delete another user photo' do
       photo = create(:gallery_photo, user: other_user)
-      delete api_v1_gallery_photo_path(photo),
-             headers: { 'Authorization' => "Bearer #{bearer_token}" }
-      expect(response).to have_http_status(:not_found)
+      expect do
+        delete api_v1_gallery_photo_path(photo),
+               headers: { 'Authorization' => "Bearer #{bearer_token}" }
+      end.to change(GalleryPhoto, :count).by(-1)
+      expect(response).to have_http_status(:no_content)
+    end
+
+    it 'returns 403 when a regular user tries to delete a photo' do
+      photo = create(:gallery_photo, user: editor)
+      expect do
+        delete api_v1_gallery_photo_path(photo),
+               headers: { 'Authorization' => "Bearer #{bearer_token(user)}" }
+      end.not_to change(GalleryPhoto, :count)
+      expect(response).to have_http_status(:forbidden)
     end
   end
 end

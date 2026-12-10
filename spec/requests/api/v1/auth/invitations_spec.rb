@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Api::V1::Auth::Invitations', type: :request do
-  let(:inviter) { create(:user, :moderator) }
+  let!(:inviter) { create(:user, :moderator) }
 
   def bearer_token_for(user)
     Warden::JWTAuth::UserEncoder.new.call(user, :user, nil).first

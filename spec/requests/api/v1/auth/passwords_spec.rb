@@ -20,7 +20,8 @@ RSpec.describe 'Api::V1::Auth::Passwords', type: :request do
       frontend = ENV.fetch('FRONTEND_URL', 'http://localhost:3000').chomp('/')
 
       expect(mail.to).to eq([user.email])
-      expect(mail.body.encoded).to include("#{frontend}/reset-password?reset_password_token=")
+      body = mail.text_part&.decoded || mail.body.decoded
+      expect(body).to include("#{frontend}/reset-password?reset_password_token=")
     end
   end
 

@@ -4,6 +4,7 @@ require 'rails_helper'
 
 RSpec.describe 'Api::V1::People::Facts', type: :request do
   let(:user) { create(:user) }
+  let(:moderator) { create(:user, :moderator) }
   let(:other) { create(:user) }
   let!(:person) { create(:person, first_name: 'Fact', last_name: 'Subject', gender: 'female') }
 
@@ -52,25 +53,36 @@ RSpec.describe 'Api::V1::People::Facts', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it 'creates a fact' do
+    it 'creates a fact for a moderator' do
       expect do
         post api_v1_person_facts_path(person.id),
              params: { person_fact: { body: '  Новый факт  ' } },
-             headers: { 'Authorization' => "Bearer #{bearer_token(user)}" },
+             headers: { 'Authorization' => "Bearer #{bearer_token(moderator)}" },
              as: :json
       end.to change(PersonFact, :count).by(1)
 
       expect(response).to have_http_status(:created)
       json = JSON.parse(response.body)
       expect(json['person_fact']['body']).to eq('Новый факт')
-      expect(json['person_fact']['user_id']).to eq(user.id)
-      expect(json['person_fact']['author_email']).to eq(user.email)
+      expect(json['person_fact']['user_id']).to eq(moderator.id)
+      expect(json['person_fact']['author_email']).to eq(moderator.email)
+    end
+
+    it 'returns 403 for a regular user' do
+      expect do
+        post api_v1_person_facts_path(person.id),
+             params: { person_fact: { body: 'Новый факт' } },
+             headers: { 'Authorization' => "Bearer #{bearer_token(user)}" },
+             as: :json
+      end.not_to change(PersonFact, :count)
+
+      expect(response).to have_http_status(:forbidden)
     end
 
     it 'returns 422 on empty body' do
       post api_v1_person_facts_path(person.id),
            params: { person_fact: { body: '   ' } },
-           headers: { 'Authorization' => "Bearer #{bearer_token(user)}" },
+           headers: { 'Authorization' => "Bearer #{bearer_token(moderator)}" },
            as: :json
       expect(response).to have_http_status(:unprocessable_entity)
     end
