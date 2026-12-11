@@ -98,7 +98,9 @@ module Api
           id: person.id,
           chart_external_id: person.chart_external_id,
           first_name: person.first_name,
-          last_name: person.last_name
+          last_name: person.last_name,
+          date_of_birth: person.date_of_birth&.iso8601,
+          birth_date_year_only: person.birth_date_year_only
         }
       end
     end

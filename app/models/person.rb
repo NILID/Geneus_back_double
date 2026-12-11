@@ -81,6 +81,8 @@ class Person < ApplicationRecord
     :allow_blank => true
   }
   validate :death_date_not_before_birth
+  validate :birth_date_not_before_parents, if: :check_relative_birth_dates?
+  validate :birth_date_not_after_children, if: :check_relative_birth_dates?
 
   validates :birth_latitude,
             numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90, allow_nil: true }
@@ -122,6 +124,58 @@ class Person < ApplicationRecord
 
     errors.add(:date_of_death, 'must be after date of birth')
     errors.add(:date_of_birth, 'must be before date of death')
+  end
+
+  # Ребёнок не может родиться раньше своего родителя.
+  # Если дата хотя бы у одного из них задана «только годом», сравниваем годы.
+  def birth_date_not_before_parents
+    parent = parent_born_after_child
+    return unless parent
+
+    errors.add(:date_of_birth, "не может быть раньше даты рождения родителя #{parent.full_name}")
+  end
+
+  def parent_born_after_child
+    return nil if date_of_birth.blank?
+
+    parent_ids = parentship_ids_for_validation
+    return nil if parent_ids.empty?
+
+    Person.where(id: parent_ids.compact.uniq).find do |parent|
+      next false if parent.date_of_birth.blank?
+
+      born_before?(parent)
+    end
+  end
+
+  # Родитель не может родиться позже своего ребёнка.
+  # Если дата хотя бы у одного из них задана «только годом», сравниваем годы.
+  def birth_date_not_after_children
+    child = child_born_before_parent
+    return unless child
+
+    errors.add(:date_of_birth, "не может быть позже даты рождения ребёнка #{child.full_name}")
+  end
+
+  def child_born_before_parent
+    return nil if date_of_birth.blank?
+
+    child_ids = children_ids_for_validation
+    return nil if child_ids.empty?
+
+    Person.where(id: child_ids).find do |child|
+      next false if child.date_of_birth.blank?
+
+      child.born_before?(self)
+    end
+  end
+
+  def born_before?(other)
+    if birth_date_year_only? || other.birth_date_year_only?
+      date_of_birth.year < other.date_of_birth.year
+    else
+      date_of_birth < other.date_of_birth
+    end
   end
 
   def children
@@ -298,6 +352,32 @@ class Person < ApplicationRecord
   end
 
   private
+
+  # Проверяем при создании персоны и при изменении её даты рождения, чтобы
+  # не блокировать несвязанные правки уже существующих противоречивых данных.
+  def check_relative_birth_dates?
+    new_record? || will_save_change_to_date_of_birth?
+  end
+
+  # Не будим и не кешируем ассоциацию parents: при создании персоны
+  # parentship ещё может быть не создан (after_create), а для существующей
+  # персоны важнее актуальные значения из БД/загруженного объекта.
+  def parentship_ids_for_validation
+    parentship = association(:parentship).target
+    if parentship
+      [parentship.father_id, parentship.mother_id]
+    elsif id
+      Parentship.where(person_id: id).pluck(:father_id, :mother_id).flatten
+    else
+      []
+    end
+  end
+
+  def children_ids_for_validation
+    return [] unless id
+
+    Parentship.where(father_id: id).or(Parentship.where(mother_id: id)).pluck(:person_id)
+  end
 
   # Как в Api::V1::PersonSerializer — абсолютный URL от текущего запроса (не глобальный default_url_options).
   def family_chart_avatar_url(request:)

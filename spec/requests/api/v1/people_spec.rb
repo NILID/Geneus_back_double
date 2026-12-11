@@ -397,6 +397,50 @@ RSpec.describe 'Api::V1::People', type: :request do
       expect(json['person']['last_name']).to eq('Name')
     end
 
+    it 'returns 422 when the birth date is earlier than a parent birth date' do
+      parent = create(:person, first_name: 'Older', gender: 'male', date_of_birth: Date.new(1980, 1, 1))
+      person.parentship.update!(father: parent)
+
+      patch api_v1_person_path(person.id),
+            params: {
+              person: {
+                first_name: person.first_name,
+                last_name: person.last_name,
+                gender: person.gender,
+                date_of_birth: '1970-01-01'
+              }
+            },
+            headers: { 'Authorization' => "Bearer #{bearer_token}" },
+            as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      json = JSON.parse(response.body)
+      expect(json['errors'].join(' ')).to include('даты рождения родителя')
+      expect(person.reload.date_of_birth).not_to eq(Date.new(1970, 1, 1))
+    end
+
+    it 'returns 422 when a parent birth date is later than a child birth date' do
+      child = create(:person, first_name: 'Younger', gender: 'male', date_of_birth: Date.new(1990, 1, 1))
+      child.parentship.update!(father: person)
+
+      patch api_v1_person_path(person.id),
+            params: {
+              person: {
+                first_name: person.first_name,
+                last_name: person.last_name,
+                gender: person.gender,
+                date_of_birth: '2000-01-01'
+              }
+            },
+            headers: { 'Authorization' => "Bearer #{bearer_token}" },
+            as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      json = JSON.parse(response.body)
+      expect(json['errors'].join(' ')).to include('даты рождения ребёнка')
+      expect(person.reload.date_of_birth).not_to eq(Date.new(2000, 1, 1))
+    end
+
     it 'stores year-only birth and death flags with placeholder dates' do
       patch api_v1_person_path(person.id),
             params: {

@@ -103,6 +103,73 @@ RSpec.describe Person, type: :model do
     expect(person.family_chart_data['death_date_unknown']).to be true
   end
 
+  describe 'birth date and parents' do
+    let(:parent) do
+      create(
+        :person,
+        first_name: 'Parent',
+        gender: 'male',
+        date_of_birth: Date.new(1980, 1, 1)
+      )
+    end
+
+    it 'rejects a child born before the parent' do
+      child = build(:person, date_of_birth: Date.new(1970, 1, 1))
+      child.parentship = Parentship.new(father: parent)
+
+      expect(child).not_to be_valid
+      expect(child.errors[:date_of_birth]).not_to be_empty
+    end
+
+    it 'allows a child born after the parent' do
+      child = build(:person, date_of_birth: Date.new(1990, 1, 1))
+      child.parentship = Parentship.new(father: parent)
+
+      expect(child).to be_valid
+    end
+
+    it 'compares years when the parent birth date is year-only' do
+      parent.update!(date_of_birth: Date.new(1980, 1, 1), birth_date_year_only: true)
+
+      same_year = build(:person, date_of_birth: Date.new(1980, 1, 1), birth_date_year_only: true)
+      same_year.parentship = Parentship.new(father: parent)
+      expect(same_year).to be_valid
+
+      earlier_year = build(:person, date_of_birth: Date.new(1979, 1, 1), birth_date_year_only: true)
+      earlier_year.parentship = Parentship.new(father: parent)
+      expect(earlier_year).not_to be_valid
+    end
+
+    it 'rejects changing an existing child birth date to before the parent' do
+      child = create(:person, date_of_birth: Date.new(1990, 1, 1))
+      child.parentship.update!(father: parent)
+
+      child.date_of_birth = Date.new(1970, 1, 1)
+
+      expect(child).not_to be_valid
+      expect(child.errors[:date_of_birth]).not_to be_empty
+    end
+
+    it 'rejects changing a parent birth date to after the child' do
+      child = create(:person, date_of_birth: Date.new(1990, 1, 1))
+      child.parentship.update!(father: parent)
+
+      parent.date_of_birth = Date.new(2000, 1, 1)
+
+      expect(parent).not_to be_valid
+      expect(parent.errors[:date_of_birth]).not_to be_empty
+    end
+
+    it 'allows a parent to be born before the child' do
+      child = create(:person, date_of_birth: Date.new(1990, 1, 1))
+      child.parentship.update!(father: parent)
+
+      parent.date_of_birth = Date.new(1970, 1, 1)
+
+      expect(parent).to be_valid
+    end
+  end
+
   describe '#family_chart_node' do
     let!(:father) { create(:person, first_name: 'Father', last_name: 'Doe', gender: 'male') }
     let!(:mother) { create(:person, first_name: 'Mother', last_name: 'Doe', gender: 'female') }
