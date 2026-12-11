@@ -149,11 +149,22 @@ module Api
           :avatar,
           :remove_avatar,
           { parentship_attributes: %i[id father_id mother_id] },
+          { partnerships_attributes: %i[id date_started] },
           partner_ids: []
         )
         h = permitted.to_unsafe_h
         %w[date_of_birth date_of_death].each do |key|
           h[key] = nil if h[key].blank?
+        end
+        partnerships = h['partnerships_attributes']
+        if partnerships.is_a?(Hash)
+          # multipart/form-data sends person[partnerships_attributes][0][...]
+          # as a hash with numeric keys instead of an array.
+          partnerships = partnerships.values
+          h['partnerships_attributes'] = partnerships
+        end
+        Array(partnerships).each do |attrs|
+          attrs['date_started'] = nil if attrs['date_started'].blank?
         end
         %w[bio location_of_birth location_of_death last_name].each do |key|
           h[key] = nil if h[key].blank?

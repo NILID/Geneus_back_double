@@ -31,7 +31,7 @@ module Api
           avatar_url: avatar_url,
           avatar_thumbnail_url: avatar_thumbnail_url,
           parents: @person.parents.map { |p| summary(p) },
-          partners: @person.partners.distinct.map { |p| summary(p) },
+          partners: partner_summaries_json,
           children: @person.children.map { |p| summary(p) },
           tagged_gallery_photos: tagged_gallery_photos_json,
           recent_person_facts: recent_person_facts_json
@@ -62,11 +62,35 @@ module Api
       end
 
       def avatar_url
-        Geneus::BlobPublicPath.url(@person.avatar, request: @request)
+        person_avatar_url(@person)
       end
 
       def avatar_thumbnail_url
-        Geneus::BlobPublicPath.url(@person.avatar_thumbnail, request: @request)
+        person_avatar_thumbnail_url(@person)
+      end
+
+      def person_avatar_url(person)
+        Geneus::BlobPublicPath.url(person.avatar, request: @request)
+      end
+
+      def person_avatar_thumbnail_url(person)
+        Geneus::BlobPublicPath.url(person.avatar_thumbnail, request: @request)
+      end
+
+      def partner_summaries_json
+        @person.partnerships
+          .includes(partner: { avatar_attachment: :blob, avatar_thumbnail_attachment: :blob })
+          .order(:date_started, :id)
+          .map do |partnership|
+            partner = partnership.partner
+            summary(partner).merge(
+              partnership_id: partnership.id,
+              date_started: partnership.date_started&.iso8601,
+              date_of_birth: partner.date_of_birth&.iso8601,
+              avatar_url: person_avatar_url(partner),
+              avatar_thumbnail_url: person_avatar_thumbnail_url(partner)
+            )
+          end
       end
 
       def summary(person)

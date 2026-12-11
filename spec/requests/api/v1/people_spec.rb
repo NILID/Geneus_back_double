@@ -82,6 +82,32 @@ RSpec.describe 'Api::V1::People', type: :request do
       expect(photos[0]['tagged_people']).to be_an(Array)
       expect(photos[0]['tagged_people'].map { |h| h['id'] }).to eq([tagged.id])
     end
+
+    it 'includes partnership, birth and avatar data for each partner' do
+      partner = create(
+        :person,
+        first_name: 'Spouse',
+        gender: 'female',
+        date_of_birth: Date.new(1985, 4, 12)
+      )
+      partnership = create(
+        :partnership,
+        person: person,
+        partner: partner,
+        date_started: Date.new(2011, 6, 3)
+      )
+
+      get api_v1_person_path(person.id), headers: { 'Authorization' => "Bearer #{bearer_token}" }
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      row = json['person']['partners'].find { |p| p['id'] == partner.id }
+
+      expect(row['partnership_id']).to eq(partnership.id)
+      expect(row['date_started']).to eq('2011-06-03')
+      expect(row['date_of_birth']).to eq('1985-04-12')
+      expect(row).to have_key('avatar_url')
+      expect(row).to have_key('avatar_thumbnail_url')
+    end
   end
 
   describe 'GET /api/v1/people/map_locations' do
@@ -454,6 +480,68 @@ RSpec.describe 'Api::V1::People', type: :request do
       expect(person.death_latitude).to be_nil
     end
 
+    it 'updates a partner marriage date via nested attributes' do
+      partner = create(:person, first_name: 'Spouse', gender: 'female')
+      partnership = create(
+        :partnership,
+        person: person,
+        partner: partner,
+        date_started: nil
+      )
+
+      patch api_v1_person_path(person.id),
+            params: {
+              person: {
+                first_name: person.first_name,
+                last_name: person.last_name,
+                gender: person.gender,
+                partnerships_attributes: [
+                  { id: partnership.id, date_started: '2013-09-14' }
+                ]
+              }
+            },
+            headers: { 'Authorization' => "Bearer #{bearer_token}" },
+            as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(partnership.reload.date_started).to eq(Date.new(2013, 9, 14))
+      inverse = Partnership.find_by!(person_id: partner.id, partner_id: person.id)
+      expect(inverse.date_started).to eq(Date.new(2013, 9, 14))
+
+      json = JSON.parse(response.body)
+      row = json['person']['partners'].find { |p| p['id'] == partner.id }
+      expect(row['date_started']).to eq('2013-09-14')
+    end
+
+    it 'clears a partner marriage date when it is blank' do
+      partner = create(:person, first_name: 'Spouse', gender: 'female')
+      partnership = create(
+        :partnership,
+        person: person,
+        partner: partner,
+        date_started: Date.new(2013, 9, 14)
+      )
+
+      patch api_v1_person_path(person.id),
+            params: {
+              person: {
+                first_name: person.first_name,
+                last_name: person.last_name,
+                gender: person.gender,
+                partnerships_attributes: [
+                  { id: partnership.id, date_started: '' }
+                ]
+              }
+            },
+            headers: { 'Authorization' => "Bearer #{bearer_token}" },
+            as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(partnership.reload.date_started).to be_nil
+      inverse = Partnership.find_by!(person_id: partner.id, partner_id: person.id)
+      expect(inverse.date_started).to be_nil
+    end
+
     it 'returns 422 on validation error' do
       patch api_v1_person_path(person.id),
             params: { person: { first_name: '', gender: 'male' } },
@@ -501,6 +589,37 @@ RSpec.describe 'Api::V1::People', type: :request do
       expect(json['person']['avatar_thumbnail_url']).to be_present
       expect(json['person']['avatar_thumbnail_url']).to include('/rails/active_storage/blobs/proxy/')
       expect(json['person']['avatar_thumbnail_url']).not_to eq(json['person']['avatar_url'])
+    end
+
+    it 'updates partner marriage date via multipart with indexed nested attributes' do
+      partner = create(:person, first_name: 'Spouse', gender: 'female')
+      partnership = create(
+        :partnership,
+        person: person,
+        partner: partner,
+        date_started: nil
+      )
+      png = Rack::Test::UploadedFile.new(
+        Rails.root.join('spec/fixtures/files/1x1.png'),
+        'image/png'
+      )
+
+      patch api_v1_person_path(person.id),
+            params: {
+              person: {
+                first_name: person.first_name,
+                last_name: person.last_name,
+                gender: person.gender,
+                avatar: png,
+                partnerships_attributes: {
+                  '0' => { id: partnership.id, date_started: '2013-09-14' }
+                }
+              }
+            },
+            headers: { 'Authorization' => "Bearer #{bearer_token}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(partnership.reload.date_started).to eq(Date.new(2013, 9, 14))
     end
 
     it 'removes avatar when remove_avatar is true' do

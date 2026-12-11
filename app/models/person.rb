@@ -14,6 +14,7 @@ class Person < ApplicationRecord
   validate :acceptable_avatar, if: -> { avatar.attached? }
 
   has_many :partnerships, :dependent => :destroy
+  accepts_nested_attributes_for :partnerships, update_only: true
   has_many :partners, through: :partnerships, :source => :partner
  
   has_one :parentship, dependent: :destroy
