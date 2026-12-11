@@ -65,7 +65,7 @@ class Person < ApplicationRecord
 
   # named_scope :parents, { :include => [ :mother, :father ] }
 
-  validates :first_name, presence: true, length: { minimum: 1 }
+  validate :first_or_last_name_present
   validates :chart_id, uniqueness: { allow_blank: true }
   validates_inclusion_of :gender,
     in: %w( male female ),
@@ -108,6 +108,12 @@ class Person < ApplicationRecord
     return if death_latitude.present? && death_longitude.present?
 
     errors.add(:base, 'Широта и долгота места смерти должны быть заданы вместе или обе пусты')
+  end
+
+  def first_or_last_name_present
+    return if first_name.present? || last_name.present?
+
+    errors.add(:base, 'Укажите имя или фамилию')
   end
 
   # Если хотя бы одна из дат задана «только годом», сравниваем годы, иначе — полные даты.

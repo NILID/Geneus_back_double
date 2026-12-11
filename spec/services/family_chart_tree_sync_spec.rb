@@ -71,6 +71,39 @@ RSpec.describe FamilyChartTreeSync do
       expect(created.last_name).to eq('Person')
     end
 
+    it 'creates a person with only a last name and no Unknown placeholder' do
+      uuid = 'bbbbbbbb-cccc-4ddd-eeee-ffffffffffff'
+      nodes = [
+        {
+          'id' => uuid,
+          'data' => { 'gender' => 'F', 'first name' => '', 'last name' => 'Толькофамилия' },
+          'rels' => {}
+        }
+      ]
+
+      described_class.new(nodes: nodes, removed_ids: []).call
+
+      created = Person.find_by(chart_id: uuid)
+      expect(created.first_name).to be_blank
+      expect(created.last_name).to eq('Толькофамилия')
+    end
+
+    it 'rejects a new person when both names are blank' do
+      uuid = 'cccccccc-dddd-4eee-ffff-aaaaaaaaaaaa'
+      nodes = [
+        {
+          'id' => uuid,
+          'data' => { 'gender' => 'M', 'first name' => '', 'last name' => '' },
+          'rels' => {}
+        }
+      ]
+
+      expect {
+        described_class.new(nodes: nodes, removed_ids: []).call
+      }.to raise_error(FamilyChartTreeSync::Error, /Укажите имя или фамилию/)
+      expect(Person.find_by(chart_id: uuid)).to be_nil
+    end
+
     it 'removes a person when listed in removed_ids' do
       nodes = [
         {

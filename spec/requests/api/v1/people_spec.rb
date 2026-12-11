@@ -397,6 +397,18 @@ RSpec.describe 'Api::V1::People', type: :request do
       expect(json['person']['last_name']).to eq('Name')
     end
 
+    it 'allows clearing the first name when a last name is present' do
+      patch api_v1_person_path(person.id),
+            params: { person: { first_name: '', last_name: 'Толькофамилия', gender: 'male' } },
+            headers: { 'Authorization' => "Bearer #{bearer_token}" },
+            as: :json
+
+      expect(response).to have_http_status(:ok)
+      person.reload
+      expect(person.first_name).to be_blank
+      expect(person.last_name).to eq('Толькофамилия')
+    end
+
     it 'returns 422 when the birth date is earlier than a parent birth date' do
       parent = create(:person, first_name: 'Older', gender: 'male', date_of_birth: Date.new(1980, 1, 1))
       person.parentship.update!(father: parent)

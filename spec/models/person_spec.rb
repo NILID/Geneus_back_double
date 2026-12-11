@@ -66,10 +66,17 @@ RSpec.describe Person, type: :model do
     expect(person.errors[:date_of_death]).not_to be_empty
   end
 
-  it 'first_name must have minimum 1 symbol' do
+  it 'requires at least a first name or a last name' do
     person.first_name = ''
+    person.last_name = nil
     expect(person.valid?).to be false
-    expect(person.errors[:first_name]).not_to be_empty
+    expect(person.errors.full_messages).to include('Укажите имя или фамилию')
+  end
+
+  it 'allows a person with only a last name' do
+    person.first_name = ''
+    person.last_name = 'Doe'
+    expect(person).to be_valid
   end
 
   it 'clears birth_date_year_only when date_of_birth is blank' do

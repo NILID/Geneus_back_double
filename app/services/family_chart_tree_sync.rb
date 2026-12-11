@@ -221,8 +221,6 @@ class FamilyChartTreeSync
       ln = parts.length > 1 ? parts[1..].join(' ') : ''
     end
 
-    fn = 'Unknown' if fn.blank?
-
     attrs = {
       first_name: fn,
       gender: gender,
